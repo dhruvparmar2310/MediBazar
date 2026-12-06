@@ -1,241 +1,127 @@
-/**
-* Template Name: EstateAgency - v2.2.0
-* Template URL: https://bootstrapmade.com/real-estate-agency-bootstrap-template/
-* Author: BootstrapMade.com
-* License: https://bootstrapmade.com/license/
-*/
-(function($) {
+(function () {
   "use strict";
+  var d = document, root = d.documentElement;
+  var $ = function (s, c) { return (c || d).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
 
-  // Preloader
-  $(window).on('load', function() {
-    if ($('#preloader').length) {
-      $('#preloader').delay(100).fadeOut('slow', function() {
-        $(this).remove();
+  // Page-load sequence: preloader fades, hero content rises in
+  root.classList.add("load");
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      var p = $("#preloader");
+      if (p) { p.classList.add("done"); setTimeout(function () { p.remove(); }, 700); }
+      root.classList.replace("load", "ready");
+    }, 350);
+  });
+
+  // Sticky nav, back-to-top
+  var nav = $("#nav"), top = $("#top");
+  function onScroll() {
+    var y = window.scrollY;
+    nav.classList.toggle("solid", y > 50 || !!nav.dataset.solid);
+    top.classList.toggle("show", y > 600);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  top.addEventListener("click", function (e) {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // Mobile menu
+  var burger = $("#burger"), menu = $("#menu");
+  function setMenu(open) {
+    menu.classList.toggle("open", open);
+    root.classList.toggle("menu-open", open);
+    burger.setAttribute("aria-expanded", open);
+  }
+  burger.addEventListener("click", function () { setMenu(!menu.classList.contains("open")); });
+  $$("#menu a").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+  d.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+
+  window.addEventListener("resize", function () { if (window.innerWidth > 1000) setMenu(false); });
+
+  // Hero image crossfade
+  var slides = $$("#art .arch img"), i = 0;
+  if (slides.length > 1) {
+    setInterval(function () {
+      slides[i].classList.remove("on");
+      i = (i + 1) % slides.length;
+      slides[i].classList.add("on");
+    }, 4500);
+  }
+
+  // Scroll reveal (once)
+  var items = $$(".rv");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          var sibs = en.target.parentNode.children, n = Array.prototype.indexOf.call(sibs, en.target);
+          en.target.style.transitionDelay = Math.min(n, 7) * 60 + "ms";
+          en.target.classList.add("in");
+          io.unobserve(en.target);
+        }
       });
-    }
+    }, { threshold: 0.15 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  // Product filter tabs
+  var tabs = $$(".tab"), cards = $$(".card");
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      tabs.forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-selected", "false"); });
+      t.classList.add("on");
+      t.setAttribute("aria-selected", "true");
+      var f = t.dataset.f;
+      cards.forEach(function (c) {
+        var show = f === "all" || c.dataset.c === f;
+        c.classList.toggle("hide", !show);
+        c.classList.remove("show");
+        if (show) { void c.offsetWidth; c.classList.add("show"); }
+      });
+    });
   });
 
-  // Back to top button
-  $(window).scroll(function() {
-    if ($(this).scrollTop() > 100) {
-      $('.back-to-top').fadeIn('slow');
-    } else {
-      $('.back-to-top').fadeOut('slow');
-    }
-  });
-  $('.back-to-top').click(function() {
-    $('html, body').animate({
-      scrollTop: 0
-    }, 1500, 'easeInOutExpo');
-    return false;
-  });
-
-  var nav = $('nav');
-  var navHeight = nav.outerHeight();
-
-  /*--/ ScrollReveal /Easy scroll animations for web and mobile browsers /--*/
-  window.sr = ScrollReveal();
-  sr.reveal('.foo', {
-    duration: 1000,
-    delay: 15
+  // Add to cart feedback
+  var count = 0, badge = $("#count"), cart = $(".cart");
+  $$(".add").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.classList.contains("ok")) return;
+      b.classList.add("ok");
+      b.textContent = "Added";
+      badge.textContent = ++count;
+      cart.classList.remove("pop");
+      void cart.offsetWidth;
+      cart.classList.add("pop");
+    });
   });
 
-  
-
-  /*--/ Carousel owl /--*/
-  $('#carousel').owlCarousel({
-    loop: true,
-    margin: -1,
-    items: 1,
-    nav: true,
-    navText: ['<i class="ion-ios-arrow-back" aria-hidden="true"></i>', '<i class="ion-ios-arrow-forward" aria-hidden="true"></i>'],
-    autoplay: true,
-    autoplayTimeout: 3000,
-    autoplayHoverPause: true
+  // Contact / message forms
+  $$("form[data-ajax]").forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var s = $(".fstat", f);
+      s.textContent = "Sending...";
+      fetch(f.action, { method: "POST", body: new FormData(f) })
+        .then(function (r) { return r.text(); })
+        .then(function (t) {
+          if (t.trim() !== "OK") throw new Error(t);
+          s.textContent = "Your message has been sent. We will contact you shortly. Thank you!";
+          f.reset();
+        })
+        .catch(function () { s.textContent = "Your message could not be sent. Please email or call us."; });
+    });
   });
 
-  /*--/ Animate Carousel /--*/
-  $('.intro-carousel').on('translate.owl.carousel', function() {
-    $('.intro-content .intro-title').removeClass('animate__zoomIn animate__animated').hide();
-    $('.intro-content .intro-price').removeClass('animate__fadeInUp animate__animated').hide();
-    $('.intro-content .intro-title-top, .intro-content .spacial').removeClass('animate__fadeIn animate__animated').hide();
+  // Privacy / Terms dialogs
+  $$("[data-dlg]").forEach(function (b) {
+    b.addEventListener("click", function () { $("#" + b.dataset.dlg).showModal(); });
   });
-
-  $('.intro-carousel').on('translated.owl.carousel', function() {
-    $('.intro-content .intro-title').addClass('animate__zoomIn animate__animated').show();
-    $('.intro-content .intro-price').addClass('animate__fadeInUp animate__animated').show();
-    $('.intro-content .intro-title-top, .intro-content .spacial').addClass('animate__fadeIn animate__animated').show();
+  $$("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function () { b.closest("dialog").close(); });
   });
-
-  /*--/ Navbar Collapse /--*/
-  $('.navbar-toggle-box-collapse').on('click', function() {
-    $('body').removeClass('box-collapse-closed').addClass('box-collapse-open');
-  });
-  $('.close-box-collapse, .click-closed').on('click', function() {
-    $('body').removeClass('box-collapse-open').addClass('box-collapse-closed');
-    $('.menu-list ul').slideUp(700);
-  });
-
-  /*--/ Navbar Menu Reduce /--*/
-  $(window).trigger('scroll');
-  $(window).bind('scroll', function() {
-    var pixels = 50;
-    var top = 1200;
-    if ($(window).scrollTop() > pixels) {
-      $('.navbar-default').addClass('navbar-reduce');
-      $('.navbar-default').removeClass('navbar-trans');
-    } else {
-      $('.navbar-default').addClass('navbar-trans');
-      $('.navbar-default').removeClass('navbar-reduce');
-    }
-    if ($(window).scrollTop() > top) {
-      $('.scrolltop-mf').fadeIn(1000, "easeInOutExpo");
-    } else {
-      $('.scrolltop-mf').fadeOut(1000, "easeInOutExpo");
-    }
-  });
-
-  /*--/ Property owl /--*/
-  $('#property-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-
-/*--/ Diabetes owl /--*/
-  $('#diabetes-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-
-  /*--/ Property owl owl /--*/
-  $('#property-single-carousel').owlCarousel({
-    loop: true,
-    margin: 0,
-    nav: true,
-    navText: ['<i class="ion-ios-arrow-back" aria-hidden="true"></i>', '<i class="ion-ios-arrow-forward" aria-hidden="true"></i>'],
-    responsive: {
-      0: {
-        items: 1,
-      }
-    }
-  });
-
-  /*--/ News owl /--*/
-  $('#new-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-
-/*--/ News owl /--*/
-  $('#product-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-    }
-  });
-
-/*--/ Drink owl /--*/
-  $('#drink-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-
-/*--/ Daily Products owl /--*/
-  $('#daily-carousel').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-  /*--/ News owl /--*/
-  $('#new-carousel1').owlCarousel({
-    loop: true,
-    margin: 30,
-    responsive: {
-      0: {
-        items: 1,
-      },
-      769: {
-        items: 2,
-      },
-      992: {
-        items: 3,
-      }
-    }
-  });
-
-  /*--/ Testimonials owl /--*/
-  $('#testimonial-carousel').owlCarousel({
-    margin: 0,
-    autoplay: true,
-    nav: true,
-    animateOut: 'fadeOut',
-    animateIn: 'fadeInUp',
-    navText: ['<i class="ion-ios-arrow-back" aria-hidden="true"></i>', '<i class="ion-ios-arrow-forward" aria-hidden="true"></i>'],
-    autoplayTimeout: 4000,
-    autoplayHoverPause: true,
-    responsive: {
-      0: {
-        items: 1,
-      }
-    }
-  });
-
-})(jQuery);
+})();
